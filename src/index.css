@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    /* Stitch Print Palette */
+    --ink-black: #0f0f11;
+    --warm-bone: #f3efe6;
+    --moniepoint-cobalt: #0047ff;
+    --opay-emerald: #00a86b;
+    --opay-emerald-dark: #007348;
+    --opay-emerald-tint: #d6f5e7;
+    --signal-vermilion: #e63218;
+    --cobalt-dark: #00228a;
+    --cobalt-tint: #dde1ff;
+    --red-tint: #ffede9;
+    --bone-dim: #e6e2d9;
+    --bone-bright: #fefcf8;
+    --ink-muted: #484740;
+    --ink-border: #31302b;
+    --outline-subtle: #cac6be;
+
+    /* Typography Triad */
+    --font-display: "Barlow Condensed", ui-sans-serif, sans-serif;
+    --font-editorial: "Cormorant Garamond", Georgia, serif;
+    --font-body: "Commissioner", ui-sans-serif, -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  html,
+  body {
+    background-color: var(--warm-bone);
+    color: var(--ink-black);
+    font-family: var(--font-body);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+.font-headline {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
+}
+
+.font-body {
+  font-family: var(--font-body);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Inline SVG paper-grain overlay (zero network requests) */
+.bg-paper-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.24'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+/* Hard graphic print offset shadows */
+.print-shadow-sm {
+  box-shadow: 4px 4px 0 #0f0f11;
+}
+
+.print-shadow-md {
+  box-shadow: 6px 6px 0 #0f0f11;
+}
+
+.print-shadow-red {
+  box-shadow: 6px 6px 0 #e63218;
+}
+
+.print-shadow-cobalt {
+  box-shadow: 6px 6px 0 #0047ff;
+}
+
+.print-shadow-cobalt-dark {
+  box-shadow: 6px 6px 0 #00228a;
+}
+
+.print-shadow-emerald {
+  box-shadow: 6px 6px 0 #00a86b;
+}
+
+.print-shadow-emerald-dark {
+  box-shadow: 6px 6px 0 #007348;
+}
+
+/* Print ledger hairline stripes for editorial posters */
+.print-grid {
+  background-image:
+    linear-gradient(rgba(15, 15, 17, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 15, 17, 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Thermal receipt serrated edges (Bone Bright fill on Vermilion / Ink Black) */
+.thermal-zig-top {
+  height: 11px;
+  background:
+    linear-gradient(135deg, transparent 50%, #fefcf8 50%) 0 0 / 14px 11px repeat-x,
+    linear-gradient(225deg, transparent 50%, #fefcf8 50%) 0 0 / 14px 11px repeat-x;
+}
+
+.thermal-zig-bottom {
+  height: 11px;
+  background:
+    linear-gradient(45deg, transparent 50%, #fefcf8 50%) 0 0 / 14px 11px repeat-x,
+    linear-gradient(315deg, transparent 50%, #fefcf8 50%) 0 0 / 14px 11px repeat-x;
+}

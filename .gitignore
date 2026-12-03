@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.local
+*.pdf
+check-breaks.mjs
+build-scrubbed-fixture.mjs
+tests/fixtures/moniepoint.scrubbed.json
+tests/fixtures/*.real.json
+.stitch_ref/
+.stitch-ref/
