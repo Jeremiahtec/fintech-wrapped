@@ -130,6 +130,58 @@ export interface WrappedReport {
   };
 }
 
+export interface TaxReceiptLineItem {
+  label: string;
+  count: number;
+  amountKobo: number;
+}
+
+/**
+ * Single source of truth for the Taxman thermal receipt rows & total so
+ * every displayed line adds up cleanly to THE SILENT BILL total (0 kobo delta).
+ */
+export function getTaxReceiptBreakdown(report: WrappedReport): {
+  items: TaxReceiptLineItem[];
+  totalKobo: number;
+} {
+  const items: TaxReceiptLineItem[] = [
+    {
+      label: `EMTL LEVIES (${report.emtlCount}×)`,
+      count: report.emtlCount,
+      amountKobo: report.emtlKobo,
+    },
+    {
+      label: `STAMP DUTY (${report.stampDutyCount}×)`,
+      count: report.stampDutyCount,
+      amountKobo: report.stampDutyKobo,
+    },
+    {
+      label: `VAT ON TRANSFERS (${report.vatCount}×)`,
+      count: report.vatCount,
+      amountKobo: report.vatKobo,
+    },
+  ];
+
+  if (report.cardFeeCount > 0 || report.cardFeeKobo > 0) {
+    items.push({
+      label: `CARD & ACCOUNT FEES (${report.cardFeeCount}×)`,
+      count: report.cardFeeCount,
+      amountKobo: report.cardFeeKobo,
+    });
+  }
+
+  if (report.bundledTransferFeeCount > 0 || report.estimatedBundledFeesKobo > 0) {
+    items.push({
+      label: `EST. BUNDLED FEES (${report.bundledTransferFeeCount}×)`,
+      count: report.bundledTransferFeeCount,
+      amountKobo: report.estimatedBundledFeesKobo,
+    });
+  }
+
+  const totalKobo = items.reduce((sum, item) => sum + item.amountKobo, 0);
+  return { items, totalKobo };
+}
+
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { detectBankAdapter } from '../src/adapters/detector.ts';
 import type { PdfPageTokens } from '../src/adapters/types.ts';
-import { computeWrappedReport } from '../src/core/analytics.ts';
+import { computeWrappedReport, getTaxReceiptBreakdown } from '../src/core/analytics.ts';
 import { getWrappedCopy } from '../src/core/copy.ts';
 import { createDemoParseResult, createOpayDemoParseResult } from '../src/core/demoData.ts';
 
@@ -44,10 +44,15 @@ describe('Wrapped analytics engine', () => {
     const report = computeWrappedReport(demo);
 
     expect(report.checksum.matchesSummary).toBe(true);
-    expect(report.reversalsCount).toBe(1);
-    expect(report.selfTransferCount).toBe(1);
-    expect(report.midnightDebitCount).toBe(2);
+    expect(report.activeTxCount).toBeGreaterThanOrEqual(340);
+    expect(report.netInflowKobo).toBeGreaterThanOrEqual(400_000_000);
+    expect(report.emtlCount + report.stampDutyCount).toBeGreaterThanOrEqual(35);
+    expect(report.confirmedChargesKobo).toBeGreaterThanOrEqual(300_000);
+    expect(report.reversalsCount).toBe(2);
+    expect(report.selfTransferCount).toBeGreaterThanOrEqual(10);
+    expect(report.midnightDebitCount).toBeGreaterThanOrEqual(20);
     expect(report.topBeneficiary?.name).toBe('Aminat Bello');
+    expect(report.topBeneficiary?.count).toBeGreaterThanOrEqual(25);
 
     const copy = getWrappedCopy(report, false);
     expect(copy.intro.headline).toBe('THE RECEIPTS ARE IN.');
@@ -116,5 +121,20 @@ describe('Wrapped analytics engine', () => {
     expect(opayCopy.archetype.title).toBe('OWEALTH RECYCLER');
     expect(opayCopy.archetype.badge).toBe('AUTO-SWEEP VETERAN');
     expect(opayCopy.flow.owealthFootnote).toContain('44 OWealth internal sweeps');
+  });
+
+  it('reconciles all Taxman receipt rows to THE SILENT BILL total with 0 kobo delta for both Moniepoint and OPay', () => {
+    const mpReport = computeWrappedReport(createDemoParseResult());
+    const mpReceipt = getTaxReceiptBreakdown(mpReport);
+    const mpRowSum = mpReceipt.items.reduce((s, row) => s + row.amountKobo, 0);
+    expect(mpReceipt.items.some((r) => r.label.startsWith('CARD & ACCOUNT FEES'))).toBe(true);
+    expect(mpRowSum).toBe(mpReceipt.totalKobo);
+    expect(mpReceipt.totalKobo).toBe(mpReport.confirmedChargesKobo + mpReport.estimatedBundledFeesKobo);
+
+    const opayReport = computeWrappedReport(createOpayDemoParseResult());
+    const opayReceipt = getTaxReceiptBreakdown(opayReport);
+    const opayRowSum = opayReceipt.items.reduce((s, row) => s + row.amountKobo, 0);
+    expect(opayRowSum).toBe(opayReceipt.totalKobo);
+    expect(opayReceipt.totalKobo).toBe(opayReport.confirmedChargesKobo + opayReport.estimatedBundledFeesKobo);
   });
 });

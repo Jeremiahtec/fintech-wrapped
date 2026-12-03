@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from 'framer-motion';
+import { getTaxReceiptBreakdown } from '../../core/analytics.ts';
 import { getWrappedCopy } from '../../core/copy.ts';
 import type { StoryCardProps } from './cardTypes.ts';
 import { firstNameOnly, formatMoney, getBankTheme } from './cardTypes.ts';
@@ -38,7 +39,7 @@ export function ArchetypeCard({ report, stealth }: StoryCardProps) {
 
   const silentBillText = stealth
     ? '₦•,•••'
-    : formatMoney(report.confirmedChargesKobo, false, true);
+    : formatMoney(getTaxReceiptBreakdown(report).totalKobo, false, true);
 
   const cell1Label = isOpay && report.owealth.hasSavingsLedger ? 'ACTIVE ENTRIES' : 'TRANSACTIONS';
   const cell1Value = report.activeTxCount.toLocaleString('en-NG');
@@ -81,10 +82,10 @@ export function ArchetypeCard({ report, stealth }: StoryCardProps) {
             {copy.archetype.badge}
           </span>
           <span
-            className="tabular-nums text-[10px] font-bold uppercase tracking-[0.12em]"
+            className="font-mono-num text-[10px] font-bold uppercase tracking-[0.12em]"
             style={{ color: theme.accentTint }}
           >
-            ISSUE #09
+            {copy.archetype.verdictLabel}
           </span>
         </div>
 

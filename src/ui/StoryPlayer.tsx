@@ -246,20 +246,31 @@ export function StoryPlayer({
           : 'bg-[#0F0F11]';
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-3">
-      {/* Top Bar: Card Counter & New PDF */}
-      <div className="flex w-full max-w-[420px] items-center justify-between">
-        <span className="border border-[#0F0F11] bg-[#FEFCF8] px-2.5 py-1 tabular-nums text-[11px] font-bold uppercase tracking-[0.12em] text-[#0F0F11]">
+    <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-2 sm:gap-3">
+      {/* Compact Top Row: Card Counter + Zero Uploads Status + New PDF */}
+      <div className="flex w-full max-w-[420px] items-center justify-between gap-2">
+        <span className="border border-[#0F0F11] bg-[#FEFCF8] px-2 py-0.5 tabular-nums text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#0F0F11]">
           CARD {String(index + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
         </span>
-        <button
-          type="button"
-          onClick={onReset}
-          className="inline-flex cursor-pointer items-center gap-1.5 border-2 border-[#0F0F11] bg-[#FEFCF8] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[#0F0F11] transition-colors duration-150 hover:bg-[#DDE1FF]"
-        >
-          <RotateCcw className="h-3 w-3" />
-          <span>NEW PDF</span>
-        </button>
+
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#484740]">
+            <span
+              className="inline-block h-1.5 w-1.5 rounded-full"
+              style={{ backgroundColor: isOpay ? '#00A86B' : '#0047FF' }}
+              aria-hidden="true"
+            />
+            <span>ZERO UPLOADS</span>
+          </span>
+          <button
+            type="button"
+            onClick={onReset}
+            className="inline-flex cursor-pointer items-center gap-1 border-2 border-[#0F0F11] bg-[#FEFCF8] px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#0F0F11] transition-colors duration-150 hover:bg-[#DDE1FF]"
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span>NEW PDF</span>
+          </button>
+        </div>
       </div>
 
       {/* Stage Frame: Crisp Print Poster Viewport + Desktop Chevrons */}
@@ -283,7 +294,7 @@ export function StoryPlayer({
             if (isHolding) handlePointerUp();
           }}
           onClick={handleCardSurfaceClick}
-          className={`relative aspect-[9/16] w-full max-w-[420px] cursor-pointer select-none overflow-hidden border-4 border-[#0F0F11] print-shadow-md sm:h-[76dvh] sm:max-h-[760px] sm:w-auto ${cardBgClass}`}
+          className={`relative aspect-[9/16] h-[min(640px,calc(100dvh-116px))] w-auto max-w-[420px] cursor-pointer select-none overflow-hidden border-4 border-[#0F0F11] print-shadow-md sm:h-[76dvh] sm:max-h-[760px] ${cardBgClass}`}
         >
           {/* Top Segmented 9-Bar Story Progress Strip */}
           <div
@@ -354,20 +365,20 @@ export function StoryPlayer({
         </button>
       </div>
 
-      {/* Crisp Print Bottom Utility Bar */}
-      <div className="flex w-full max-w-[420px] flex-wrap items-center justify-between gap-2 border-2 border-[#0F0F11] bg-[#0F0F11] px-2.5 py-2 text-[#F3EFE6] print-shadow-sm">
-        <div className="flex items-center gap-1.5">
+      {/* Crisp Single-Row Bottom Utility Bar */}
+      <div className="flex w-full max-w-[420px] items-center justify-between gap-1 border-2 border-[#0F0F11] bg-[#0F0F11] px-1.5 py-1.5 text-[#F3EFE6] print-shadow-sm sm:gap-2 sm:px-2.5 sm:py-2">
+        <div className="flex items-center gap-1 sm:gap-1.5">
           <button
             type="button"
             onClick={onToggleStealth}
             aria-pressed={stealth}
-            className={`inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider transition-colors duration-150 ${
+            className={`inline-flex cursor-pointer items-center gap-1 border px-2 py-1 text-[10px] font-bold uppercase tracking-[0.04em] whitespace-nowrap transition-colors duration-150 sm:px-2.5 sm:py-1.5 sm:text-[11px] sm:tracking-wider ${
               stealth
                 ? 'border-[#F3EFE6] bg-[#F3EFE6] text-[#0F0F11]'
                 : 'border-[#31302B] bg-[#0F0F11] text-[#F3EFE6] hover:border-[#DDE1FF] hover:text-[#DDE1FF]'
             }`}
           >
-            {stealth ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+            {stealth ? <EyeOff className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> : <Eye className="h-3 w-3 sm:h-3.5 sm:w-3.5" />}
             <span>{stealth ? 'Stealth: ON' : 'Stealth Mode'}</span>
           </button>
 
@@ -376,20 +387,20 @@ export function StoryPlayer({
             onClick={() => setIsPaused((p) => !p)}
             aria-pressed={isPaused}
             aria-label={isPaused ? 'Resume story timer' : 'Pause story timer'}
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center border border-[#31302B] bg-[#0F0F11] text-[#F3EFE6] transition-colors duration-150 hover:border-[#DDE1FF]"
+            className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center border border-[#31302B] bg-[#0F0F11] text-[#F3EFE6] transition-colors duration-150 hover:border-[#DDE1FF] sm:h-8 sm:w-8"
           >
-            {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+            {isPaused ? <Play className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> : <Pause className="h-3 w-3 sm:h-3.5 sm:w-3.5" />}
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1 sm:gap-1.5">
           <button
             type="button"
             onClick={() => void handleDownload()}
             disabled={exporting !== null}
-            className="inline-flex cursor-pointer items-center gap-1.5 border border-[#31302B] bg-[#0F0F11] px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-[#F3EFE6] transition-colors duration-150 hover:border-[#DDE1FF] hover:text-[#DDE1FF] disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-1 border border-[#31302B] bg-[#0F0F11] px-2 py-1 text-[10px] font-bold uppercase tracking-[0.04em] whitespace-nowrap text-[#F3EFE6] transition-colors duration-150 hover:border-[#DDE1FF] hover:text-[#DDE1FF] disabled:opacity-50 sm:px-2.5 sm:py-1.5 sm:text-[11px] sm:tracking-wider"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
             <span>{exporting === 'download' ? 'Saving…' : 'Download PNG'}</span>
           </button>
 
@@ -397,11 +408,11 @@ export function StoryPlayer({
             type="button"
             onClick={() => void handleShare()}
             disabled={exporting !== null}
-            className={`inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white transition-colors duration-150 disabled:opacity-50 ${
+            className={`inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[10px] font-bold uppercase tracking-[0.04em] whitespace-nowrap text-white transition-colors duration-150 disabled:opacity-50 sm:px-3 sm:py-1.5 sm:text-[11px] sm:tracking-wider ${
               isOpay ? 'bg-[#00A86B] hover:bg-[#007348]' : 'bg-[#0047FF] hover:bg-[#00228A]'
             }`}
           >
-            <Share2 className="h-3.5 w-3.5" />
+            <Share2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
             <span>{exporting === 'share' ? 'Wait…' : 'Share'}</span>
           </button>
         </div>

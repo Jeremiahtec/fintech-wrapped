@@ -38,6 +38,12 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const accent =
+      state.stage === 'READY' && state.report.summary.bank === 'opay' ? '#00A86B' : '#0047FF';
+    document.documentElement.style.setProperty('--bank-accent', accent);
+  }, [state]);
+
+  useEffect(() => {
     prewarmPdfWorker();
     return () => {
       terminateWorker();
@@ -162,23 +168,24 @@ export function App() {
   }
 
   return (
-    <div className="relative flex min-h-dvh flex-col bg-[#F3EFE6] px-4 py-4 text-[#0F0F11] sm:px-8 sm:py-6">
+    <div className="relative flex min-h-dvh flex-col bg-[#F3EFE6] px-3 py-2.5 text-[#0F0F11] sm:px-8 sm:py-5">
       <div
         className="bg-paper-grain pointer-events-none fixed inset-0 z-40 opacity-[0.18]"
         aria-hidden="true"
       />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5">
-        <StealthToggle stealth={stealth} onToggle={() => setStealth((s) => !s)} />
-
+      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col gap-3">
         {state.stage === 'PARSING' && (
-          <div className="my-auto py-8">
-            <ParseProgress
-              fileName={state.fileName}
-              page={state.page}
-              totalPages={state.totalPages}
-            />
-          </div>
+          <>
+            <StealthToggle stealth={stealth} onToggle={() => setStealth((s) => !s)} />
+            <div className="my-auto py-8">
+              <ParseProgress
+                fileName={state.fileName}
+                page={state.page}
+                totalPages={state.totalPages}
+              />
+            </div>
+          </>
         )}
 
         {state.stage === 'READY' && (
@@ -190,13 +197,14 @@ export function App() {
               terminateWorker();
               prewarmPdfWorker();
               setErrorMessage(null);
+              setErrorDebugLayout(null);
               setState({ stage: 'IDLE' });
             }}
           />
         )}
       </div>
 
-      <footer className="relative z-10 mx-auto mt-6 flex w-full max-w-5xl flex-col items-start justify-between gap-2 border-t border-[#0F0F11] pt-3 text-[12px] text-[#484740] sm:flex-row sm:items-center">
+      <footer className="relative z-10 mx-auto mt-3 hidden w-full max-w-5xl flex-col items-start justify-between gap-2 border-t border-[#0F0F11] pt-3 text-[12px] text-[#484740] sm:flex sm:flex-row sm:items-center">
         <span className="font-semibold text-[#0F0F11]">EDITION 2026 // LOCAL PARSER</span>
         <span>Unofficial open-source tool • Zero data leaves your device</span>
       </footer>

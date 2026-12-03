@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from 'framer-motion';
+import { getTaxReceiptBreakdown } from '../../core/analytics.ts';
 import { getWrappedCopy } from '../../core/copy.ts';
 import type { StoryCardProps } from './cardTypes.ts';
 import { formatMoney, getBankTheme } from './cardTypes.ts';
@@ -7,25 +8,12 @@ export function TaxmanCard({ report, stealth }: StoryCardProps) {
   const prefersReduced = useReducedMotion();
   const copy = getWrappedCopy(report, stealth);
   const theme = getBankTheme(report.summary.bank);
+  const receipt = getTaxReceiptBreakdown(report);
 
-  const lines: Array<{ label: string; value: string }> = [
-    {
-      label: `EMTL LEVIES (${report.emtlCount}×)`,
-      value: formatMoney(report.emtlKobo, stealth),
-    },
-    {
-      label: `STAMP DUTY (${report.stampDutyCount}×)`,
-      value: formatMoney(report.stampDutyKobo, stealth),
-    },
-    {
-      label: `VAT ON TRANSFERS (${report.vatCount}×)`,
-      value: formatMoney(report.vatKobo, stealth),
-    },
-    {
-      label: `EST. BUNDLED FEES (${report.bundledTransferFeeCount}×)`,
-      value: formatMoney(report.estimatedBundledFeesKobo, stealth),
-    },
-  ];
+  const lines = receipt.items.map((item) => ({
+    label: item.label,
+    value: formatMoney(item.amountKobo, stealth),
+  }));
 
   return (
     <div className="relative flex h-full flex-col justify-between overflow-hidden bg-[#E63218] px-5 pb-4 pt-2 text-white">
@@ -116,7 +104,7 @@ export function TaxmanCard({ report, stealth }: StoryCardProps) {
               {copy.taxman.headline}
             </span>
             <span className="font-display text-[28px] leading-none text-[#0F0F11]">
-              {formatMoney(report.confirmedChargesKobo, stealth)}
+              {formatMoney(receipt.totalKobo, stealth)}
             </span>
           </div>
 

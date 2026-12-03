@@ -78,6 +78,7 @@ export interface WrappedCopy {
     id: ArchetypeId;
     title: string;
     badge: string;
+    verdictLabel: string;
     roast: string;
   };
 }
@@ -270,7 +271,7 @@ export function getWrappedCopy(report: WrappedReport, stealth: boolean): Wrapped
     roast: taxRoast,
     bundledFeeLine:
       report.bundledTransferFeeCount > 0 || report.estimatedBundledFeesKobo > 0
-        ? `Plus ~${estTransferFees} estimated inside ₦10 interbank transfers.`
+        ? `Includes ~${estTransferFees} est. across ${report.bundledTransferFeeCount.toLocaleString('en-NG')} interbank transfers.`
         : null,
     levyCount,
   };
@@ -426,6 +427,7 @@ export function getWrappedCopy(report: WrappedReport, stealth: boolean): Wrapped
     id: report.archetype.id,
     title: archetypeMeta.title,
     badge: archetypeMeta.badge,
+    verdictLabel: 'FINAL VERDICT',
     roast: getArchetypeRoast(report.archetype.id, {
       midnightDebitSharePct: report.midnightDebitSharePct,
       telecomSharePct: report.telecomSharePct,

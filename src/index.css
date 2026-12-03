@@ -7,6 +7,7 @@
     --warm-bone: #f3efe6;
     --moniepoint-cobalt: #0047ff;
     --opay-emerald: #00a86b;
+    --bank-accent: #0047ff;
     --opay-emerald-dark: #007348;
     --opay-emerald-tint: #d6f5e7;
     --signal-vermilion: #e63218;
@@ -125,4 +126,30 @@
   background:
     linear-gradient(45deg, transparent 50%, #fefcf8 50%) 0 0 / 14px 11px repeat-x,
     linear-gradient(315deg, transparent 50%, #fefcf8 50%) 0 0 / 14px 11px repeat-x;
+}
+
+/* Stitch Editorial Print Custom Scrollbar */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-black) var(--warm-bone);
+  scrollbar-gutter: stable;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--warm-bone);
+  border-left: 1px solid var(--ink-black);
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--ink-black);
+  border-radius: 0;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--bank-accent, #0047ff);
 }

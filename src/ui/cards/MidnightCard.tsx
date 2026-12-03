@@ -44,12 +44,18 @@ export function MidnightCard({ report, stealth }: StoryCardProps) {
       {/* Geometric Print 24h Clock Dial */}
       <div className="relative z-10 flex items-center justify-center">
         <div className="relative flex h-36 w-36 items-center justify-center">
-          <svg viewBox="0 0 180 180" className="h-full w-full">
+          <svg viewBox="0 0 180 180" className="relative z-10 h-full w-full">
+            <defs>
+              <linearGradient id="radar-sweep-trail" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#F3EFE6" stopOpacity="0" />
+                <stop offset="100%" stopColor="#F3EFE6" stopOpacity="0.28" />
+              </linearGradient>
+            </defs>
             <circle cx="90" cy="90" r="82" fill="none" stroke="#31302B" strokeWidth="2" />
             <circle cx="90" cy="90" r="56" fill="none" stroke="#31302B" strokeWidth="1.2" />
             <line x1="90" y1="8" x2="90" y2="172" stroke="#31302B" strokeWidth="1" />
             <line x1="8" y1="90" x2="172" y2="90" stroke="#31302B" strokeWidth="1" />
-            {/* 00:00 - 04:59 Cobalt Arc */}
+            {/* 00:00 - 04:59 Bank Accent Wedge */}
             <path
               d="M 90 90 L 90 8 A 82 82 0 0 1 169 68 Z"
               fill={theme.accent}
@@ -57,19 +63,29 @@ export function MidnightCard({ report, stealth }: StoryCardProps) {
               stroke={theme.accentTint}
               strokeWidth="2"
             />
-            <motion.line
-              x1="90"
-              y1="90"
-              x2="90"
-              y2="10"
-              stroke="#F3EFE6"
-              strokeWidth="2"
-              style={{ transformOrigin: '90px 90px' }}
+            {/* Centered Rotating Radar Sweep Arm + Trailing Fade Wedge */}
+            <motion.g
+              style={
+                prefersReduced
+                  ? { transform: 'rotate(75deg)', transformOrigin: '50% 50%', transformBox: 'fill-box' }
+                  : { transformOrigin: '50% 50%', transformBox: 'fill-box' }
+              }
               animate={prefersReduced ? undefined : { rotate: 360 }}
-              transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
-            />
+              transition={{ duration: 5.5, repeat: Infinity, ease: 'linear' }}
+            >
+              {/* Invisible full-radius calibration ring so fill-box center is strictly (90, 90) */}
+              <circle cx="90" cy="90" r="82" fill="none" stroke="none" />
+              {/* Trailing 35deg fading sector behind the sweep arm */}
+              <path
+                d="M 90 90 L 42.96 22.83 A 82 82 0 0 1 90 8 Z"
+                fill="url(#radar-sweep-trail)"
+              />
+              <line x1="90" y1="90" x2="90" y2="8" stroke="#F3EFE6" strokeWidth="2" />
+            </motion.g>
+            {/* Center Crosshair Pivot Dot */}
+            <circle cx="90" cy="90" r="3" fill="#F3EFE6" />
           </svg>
-          <div className="absolute text-center">
+          <div className="absolute z-20 bg-[#0F0F11]/85 px-2.5 py-1 text-center">
             <p className="font-display text-[42px] leading-none text-[#F3EFE6]">
               <RollingNumber value={report.midnightDebitCount} format={(v) => `${v}`} className="!font-display" />
             </p>

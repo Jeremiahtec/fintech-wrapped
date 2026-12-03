@@ -1,4 +1,4 @@
-import type { WrappedReport } from '../core/analytics.ts';
+import { getTaxReceiptBreakdown, type WrappedReport } from '../core/analytics.ts';
 import { getWrappedCopy } from '../core/copy.ts';
 import { formatKoboToNaira } from '../core/kobo.ts';
 
@@ -640,15 +640,15 @@ export async function renderStoryCardToPngBlob(
     ctx.fillStyle = INK;
     ctx.fillRect(left + 48, top + 112, rw - 96, 4);
 
-    // Line items
-    const taxRows: Array<[string, string]> = [
-      [`EMTL LEVIES (${report.emtlCount}×)`, fmtMoney(report.emtlKobo, stealth)],
-      [`STAMP DUTY (${report.stampDutyCount}×)`, fmtMoney(report.stampDutyKobo, stealth)],
-      [`VAT ON TRANSFERS (${report.vatCount}×)`, fmtMoney(report.vatKobo, stealth)],
-      [`EST. BUNDLED FEES (${report.bundledTransferFeeCount}×)`, fmtMoney(report.estimatedBundledFeesKobo, stealth)],
-    ];
+    // Line items from shared Taxman accounting helper
+    const receipt = getTaxReceiptBreakdown(report);
+    const taxRows: Array<[string, string]> = receipt.items.map((item) => [
+      item.label,
+      fmtMoney(item.amountKobo, stealth),
+    ]);
 
-    let ty = top + 190;
+    const stepY = taxRows.length > 4 ? 72 : 82;
+    let ty = top + 185;
     for (const [label, val] of taxRows) {
       ctx.fillStyle = MUTED;
       ctx.font = `400 28px ${FONT_BODY}`;
@@ -657,7 +657,7 @@ export async function renderStoryCardToPngBlob(
       ctx.font = `600 28px ${FONT_BODY}`;
       const vw = ctx.measureText(val).width;
       ctx.fillText(val, left + rw - 48 - vw, ty);
-      ty += 82;
+      ty += stepY;
     }
 
     // Dashed Thermal Fold
@@ -670,13 +670,13 @@ export async function renderStoryCardToPngBlob(
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Total Silent Bill
+    // Total Silent Bill (matches sum of displayed rows to 0 kobo delta)
     ctx.fillStyle = INK;
     ctx.font = `700 32px ${FONT_DISPLAY}`;
     ctx.fillText(copy.taxman.headline, left + 48, top + 645);
     fitTextLine(
       ctx,
-      fmtMoney(report.confirmedChargesKobo, stealth),
+      fmtMoney(receipt.totalKobo, stealth),
       left + 48,
       top + 735,
       rw - 96,
@@ -1158,9 +1158,9 @@ export async function renderStoryCardToPngBlob(
     ctx.restore();
 
     ctx.fillStyle = ACCENT_TINT;
-    ctx.font = `700 22px ${FONT_BODY}`;
-    const issueStr = 'ISSUE #09';
-    ctx.fillText(issueStr, width - 116 - ctx.measureText(issueStr).width, 282);
+    ctx.font = `700 22px ${FONT_MONO}`;
+    const verdictStr = copy.archetype.verdictLabel;
+    ctx.fillText(verdictStr, width - 116 - ctx.measureText(verdictStr).width, 282);
 
     // Oversized Title
     const lines = splitHeadlineLines(copy.archetype.title);
@@ -1196,7 +1196,7 @@ export async function renderStoryCardToPngBlob(
 
     const silentBillVal = stealth
       ? '₦•,•••'
-      : fmtMoney(report.confirmedChargesKobo, false, true);
+      : fmtMoney(getTaxReceiptBreakdown(report).totalKobo, false, true);
 
     const useOwealthCells = isOpay && report.owealth.hasSavingsLedger;
     const gridCells = [

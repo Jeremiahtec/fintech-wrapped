@@ -5,265 +5,185 @@ import type { ParseResult, Transaction } from '../adapters/types.ts';
  * without uploading a real bank statement.
  */
 export function createDemoParseResult(): ParseResult {
-  const transactions: Transaction[] = [
-    {
-      id: 'demo-1',
-      timestamp: '2025-07-04T11:15:00',
-      narration: 'Transfer from CHUKWUEMEKA OKAFOR',
-      reference: 'MIT|HBP|DEMO1001_CREDIT_0',
-      baseReference: 'MIT|HBP|DEMO1001',
-      debitKobo: 0,
-      creditKobo: 25000000,
-      balanceAfterKobo: 26500000,
-      direction: 'CREDIT',
-      category: 'TRANSFER_IN',
-      counterparty: 'Chukwuemeka Okafor',
-      isSelfTransfer: false,
-      isGateway: false,
-      isReversal: false,
-      hasBundledTransferFee: false,
-    },
-    {
-      id: 'demo-2',
-      timestamp: '2025-07-04T11:15:00',
-      narration: 'Electronic Money Transfer Levy',
-      reference: 'MIT|HBP|DEMO1001_CREDIT_0_EMTL_DC_0',
-      baseReference: 'MIT|HBP|DEMO1001',
-      debitKobo: 5000,
-      creditKobo: 0,
-      balanceAfterKobo: 26495000,
-      direction: 'DEBIT',
-      category: 'FEE_EMTL',
-      counterparty: null,
-      isSelfTransfer: false,
-      isGateway: false,
-      isReversal: false,
-      hasBundledTransferFee: false,
-    },
-    {
-      id: 'demo-3',
-      timestamp: '2025-07-12T13:40:10',
-      narration: 'TRANSFER TO AMINAT BELLO OPay *****12345',
-      reference: 'TRF|2MPT|DEMO1002_DEBIT_0',
-      baseReference: 'TRF|2MPT|DEMO1002',
-      debitKobo: 1501000,
-      creditKobo: 0,
-      balanceAfterKobo: 24994000,
-      direction: 'DEBIT',
-      category: 'TRANSFER_OUT',
-      counterparty: 'Aminat Bello',
-      isSelfTransfer: false,
-      isGateway: false,
-      isReversal: false,
-      hasBundledTransferFee: true,
-    },
-    {
-      id: 'demo-4',
-      timestamp: '2025-07-15T01:48:22',
-      narration: 'TRANSFER TO ITEM 7 GO Venture Moniepoint MFB *****48596',
-      reference: 'TRF|2MPT|DEMO1003_DEBIT_0',
-      baseReference: 'TRF|2MPT|DEMO1003',
-      debitKobo: 485000,
-      creditKobo: 0,
-      balanceAfterKobo: 24509000,
-      direction: 'DEBIT',
-      category: 'TRANSFER_OUT',
-      counterparty: 'Item 7 Go Venture',
-      isSelfTransfer: false,
-      isGateway: false,
-      isReversal: false,
-      hasBundledTransferFee: false,
-    },
-    {
-      id: 'demo-5',
-      timestamp: '2025-08-03T09:12:00',
-      narration: 'DATA PURCHASE TO 08000000001 MTN',
-      reference: 'DTP|20250803|2MPT|DEMO1004_DEBIT_0',
-      baseReference: 'DTP|20250803|2MPT|DEMO1004',
-      debitKobo: 350000,
-      creditKobo: 0,
-      balanceAfterKobo: 24159000,
-      direction: 'DEBIT',
-      category: 'DATA',
-      counterparty: 'Mtn',
-      isSelfTransfer: false,
-      isGateway: false,
-      isReversal: false,
-      hasBundledTransferFee: false,
-    },
-    {
-      id: 'demo-6',
-      timestamp: '2025-08-19T16:05:11',
-      narration: 'AIRTIME TO 08000000002 AIRTEL',
-      reference: 'ATP|2MPT|DEMO1005_DEBIT_0',
-      baseReference: 'ATP|2MPT|DEMO1005',
-      debitKobo: 150000,
-      creditKobo: 0,
-      balanceAfterKobo: 24009000,
-      direction: 'DEBIT',
-      category: 'AIRTIME',
-      counterparty: 'Airtel',
-      isSelfTransfer: false,
-      isGateway: false,
-      isReversal: false,
-      hasBundledTransferFee: false,
-    },
-    {
-      id: 'demo-7',
-      timestamp: '2025-09-02T14:20:00',
-      narration: 'AIRTIME TO 08000000002 AIRTEL',
-      reference: 'ATP|2MPT|DEMO1006_DEBIT_0',
-      baseReference: 'ATP|2MPT|DEMO1006',
-      debitKobo: 200000,
-      creditKobo: 0,
-      balanceAfterKobo: 23809000,
-      direction: 'DEBIT',
-      category: 'AIRTIME',
-      counterparty: 'Airtel',
-      isSelfTransfer: false,
-      isGateway: false,
-      isReversal: false,
-      pairedReversalId: 'demo-8',
-      hasBundledTransferFee: false,
-    },
-    {
-      id: 'demo-8',
-      timestamp: '2025-09-02T14:22:30',
-      narration: 'AIRTIME TO 08000000002 AIRTEL',
-      reference: 'ATP|2MPT|DEMO1006_DEBIT_0_RVSL',
-      baseReference: 'ATP|2MPT|DEMO1006',
-      debitKobo: 0,
-      creditKobo: 200000,
-      balanceAfterKobo: 24009000,
-      direction: 'CREDIT',
-      category: 'REVERSAL',
-      counterparty: null,
-      isSelfTransfer: false,
-      isGateway: false,
-      isReversal: true,
-      pairedReversalId: 'demo-7',
-      hasBundledTransferFee: false,
-    },
-    {
-      id: 'demo-9',
-      timestamp: '2025-10-10T17:10:05',
-      narration: 'TRANSFER TO POS Transfer - BALIKIS AGENT Moniepoint MFB *****95467',
-      reference: 'TRF|2MPT|DEMO1007_DEBIT_0',
-      baseReference: 'TRF|2MPT|DEMO1007',
-      debitKobo: 1200000,
-      creditKobo: 0,
-      balanceAfterKobo: 22809000,
-      direction: 'DEBIT',
-      category: 'POS_AGENT_CASHOUT',
-      counterparty: 'Balikis Agent',
-      isSelfTransfer: false,
-      isGateway: false,
-      isReversal: false,
-      hasBundledTransferFee: false,
-    },
-    {
-      id: 'demo-10',
-      timestamp: '2025-11-18T12:30:00',
-      narration: 'TRANSFER TO DEMO ACCOUNT OWNER OPay *****58331',
-      reference: 'TRF|2MPT|DEMO1008_DEBIT_0',
-      baseReference: 'TRF|2MPT|DEMO1008',
-      debitKobo: 5001000,
-      creditKobo: 0,
-      balanceAfterKobo: 17808000,
-      direction: 'DEBIT',
-      category: 'SELF_TRANSFER',
-      counterparty: 'Demo Account Owner',
-      isSelfTransfer: true,
-      isGateway: false,
-      isReversal: false,
-      hasBundledTransferFee: true,
-    },
-    {
-      id: 'demo-11',
-      timestamp: '2026-01-22T15:11:00',
-      narration: 'TRANSFER TO PAYSTACK CHECKOUT Titan-Paystack Microfinance Bank *****07027',
-      reference: 'TRF|2MPT|DEMO1009_DEBIT_0',
-      baseReference: 'TRF|2MPT|DEMO1009',
-      debitKobo: 451000,
-      creditKobo: 0,
-      balanceAfterKobo: 17357000,
-      direction: 'DEBIT',
-      category: 'ONLINE_CHECKOUT',
-      counterparty: 'Paystack Checkout',
-      isSelfTransfer: false,
-      isGateway: true,
-      isReversal: false,
-      hasBundledTransferFee: true,
-    },
-    {
-      id: 'demo-12',
-      timestamp: '2026-01-22T15:11:00',
-      narration: 'Value Added Tax',
-      reference: 'TRF|2MPT|DEMO1009_DEBIT_1',
-      baseReference: 'TRF|2MPT|DEMO1009',
-      debitKobo: 75,
-      creditKobo: 0,
-      balanceAfterKobo: 17356925,
-      direction: 'DEBIT',
-      category: 'FEE_VAT',
-      counterparty: null,
-      isSelfTransfer: false,
-      isGateway: false,
-      isReversal: false,
-      hasBundledTransferFee: false,
-    },
-    {
-      id: 'demo-13',
-      timestamp: '2026-02-14T19:00:00',
-      narration: 'TRANSFER TO AMINAT BELLO OPay *****12345',
-      reference: 'TRF|2MPT|DEMO1010_DEBIT_0',
-      baseReference: 'TRF|2MPT|DEMO1010',
-      debitKobo: 12001000,
-      creditKobo: 0,
-      balanceAfterKobo: 5355925,
-      direction: 'DEBIT',
-      category: 'TRANSFER_OUT',
-      counterparty: 'Aminat Bello',
-      isSelfTransfer: false,
-      isGateway: false,
-      isReversal: false,
-      hasBundledTransferFee: true,
-    },
-    {
-      id: 'demo-14',
-      timestamp: '2026-02-14T19:00:00',
-      narration: 'Stamp duty',
-      reference: 'TRF|2MPT|DEMO1010_DEBIT_2',
-      baseReference: 'TRF|2MPT|DEMO1010',
-      debitKobo: 5000,
-      creditKobo: 0,
-      balanceAfterKobo: 5350925,
-      direction: 'DEBIT',
-      category: 'FEE_STAMP_DUTY',
-      counterparty: null,
-      isSelfTransfer: false,
-      isGateway: false,
-      isReversal: false,
-      hasBundledTransferFee: false,
-    },
-    {
-      id: 'demo-15',
-      timestamp: '2026-03-01T02:14:00',
-      narration: 'AIRTIME TO 08000000001 MTN',
-      reference: 'ATP|2MPT|DEMO1011_DEBIT_0',
-      baseReference: 'ATP|2MPT|DEMO1011',
-      debitKobo: 98000,
-      creditKobo: 0,
-      balanceAfterKobo: 5252925,
-      direction: 'DEBIT',
-      category: 'AIRTIME',
-      counterparty: 'Mtn',
-      isSelfTransfer: false,
-      isGateway: false,
-      isReversal: false,
-      hasBundledTransferFee: false,
-    },
+  const transactions: Transaction[] = [];
+  const openingBalanceKobo = 2_450_000; // ₦24,500.00
+  let balKobo = openingBalanceKobo;
+  let seq = 1;
+
+  const MONTHS = [
+    '2025-07',
+    '2025-08',
+    '2025-09',
+    '2025-10',
+    '2025-11',
+    '2025-12',
+    '2026-01',
+    '2026-02',
+    '2026-03',
+    '2026-04',
+    '2026-05',
+    '2026-06',
   ];
+
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+  const pushTx = (
+    ts: string,
+    narration: string,
+    reference: string,
+    baseReference: string,
+    debitKobo: number,
+    creditKobo: number,
+    category: Transaction['category'],
+    counterparty: string | null,
+    opts?: Partial<Pick<Transaction, 'isSelfTransfer' | 'isGateway' | 'isReversal' | 'pairedReversalId' | 'hasBundledTransferFee'>>,
+  ) => {
+    balKobo = balKobo - debitKobo + creditKobo;
+    transactions.push({
+      id: `demo-${seq++}`,
+      timestamp: ts,
+      narration,
+      reference,
+      baseReference,
+      debitKobo,
+      creditKobo,
+      balanceAfterKobo: balKobo,
+      direction: creditKobo > 0 ? 'CREDIT' : 'DEBIT',
+      category,
+      counterparty,
+      isSelfTransfer: opts?.isSelfTransfer ?? false,
+      isGateway: opts?.isGateway ?? false,
+      isReversal: opts?.isReversal ?? false,
+      pairedReversalId: opts?.pairedReversalId,
+      hasBundledTransferFee: opts?.hasBundledTransferFee ?? false,
+    });
+  };
+
+  for (let m = 0; m < 12; m++) {
+    const ym = MONTHS[m];
+
+    // 1. Primary Monthly Inflows + EMTL ₦50 Levies (Dec '25 Peak Baller Month)
+    const salaryAmt = m === 5 ? 48_000_000 : 28_500_000;
+    const baseRef1 = `MIT|HBP|${ym.replace('-', '')}01`;
+    pushTx(`${ym}-02T10:15:00`, 'Transfer from CHUKWUEMEKA OKAFOR', `${baseRef1}_CREDIT_0`, baseRef1, 0, salaryAmt, 'TRANSFER_IN', 'Chukwuemeka Okafor');
+    pushTx(`${ym}-02T10:15:00`, 'Electronic Money Transfer Levy', `${baseRef1}_CREDIT_0_EMTL_DC_0`, baseRef1, 5_000, 0, 'FEE_EMTL', null);
+
+    // Mid-month client credit + EMTL
+    const clientName = m % 2 === 0 ? 'TUNDE ADEYEMI' : 'KEMI BALOGUN';
+    const clientCp = m % 2 === 0 ? 'Tunde Adeyemi' : 'Kemi Balogun';
+    const clientAmt = m === 5 ? 16_500_000 : 8_200_000;
+    const baseRef2 = `MIT|HBP|${ym.replace('-', '')}02`;
+    pushTx(`${ym}-14T15:32:00`, `Transfer from ${clientName}`, `${baseRef2}_CREDIT_0`, baseRef2, 0, clientAmt, 'TRANSFER_IN', clientCp);
+    pushTx(`${ym}-14T15:32:00`, 'Electronic Money Transfer Levy', `${baseRef2}_CREDIT_0_EMTL_DC_0`, baseRef2, 5_000, 0, 'FEE_EMTL', null);
+
+    // Late-month side gig credit + EMTL
+    const thirdName = m % 3 === 0 ? 'CHIDI OKONKWO' : 'CHUKWUEMEKA OKAFOR';
+    const thirdCp = m % 3 === 0 ? 'Chidi Okonkwo' : 'Chukwuemeka Okafor';
+    const baseRef3 = `MIT|HBP|${ym.replace('-', '')}03`;
+    pushTx(`${ym}-22T12:10:00`, `Transfer from ${thirdName}`, `${baseRef3}_CREDIT_0`, baseRef3, 0, 4_500_000, 'TRANSFER_IN', thirdCp);
+    pushTx(`${ym}-22T12:10:00`, 'Electronic Money Transfer Levy', `${baseRef3}_CREDIT_0_EMTL_DC_0`, baseRef3, 5_000, 0, 'FEE_EMTL', null);
+
+    // 2. Frequent Transfers to #1 Beneficiary: Aminat Bello (2-3 per month = 28 total) + Stamp Duty
+    const aminatCount = m < 4 ? 3 : 2;
+    for (let a = 0; a < aminatCount; a++) {
+      const day = pad2(4 + a * 8);
+      const bRef = `TRF|2MPT|AM${m}${a}`;
+      const amt = a === 0 ? 4_501_000 : 2_201_000;
+      pushTx(`${ym}-${day}T18:${pad2(10 + a * 12)}:00`, 'TRANSFER TO AMINAT BELLO OPay *****12345', `${bRef}_DEBIT_0`, bRef, amt, 0, 'TRANSFER_OUT', 'Aminat Bello', {
+        hasBundledTransferFee: true,
+      });
+      if (a < 2) {
+        pushTx(`${ym}-${day}T18:${pad2(10 + a * 12)}:00`, 'Stamp duty', `${bRef}_DEBIT_2`, bRef, 5_000, 0, 'FEE_STAMP_DUTY', null);
+      }
+    }
+
+    // 3. Other Outbound Beneficiaries (Item 7, Ngozi Eze, Tunde Olatunji — including late-night moves)
+    pushTx(`${ym}-07T01:38:00`, 'TRANSFER TO ITEM 7 GO Venture Moniepoint MFB *****48596', `TRF|2MPT|I7${m}_DEBIT_0`, `TRF|2MPT|I7${m}`, 950_000, 0, 'TRANSFER_OUT', 'Item 7 Go Venture');
+    pushTx(`${ym}-17T02:14:00`, 'TRANSFER TO NGOZI EZE Access Bank *****33910', `TRF|2MPT|NG${m}_DEBIT_0`, `TRF|2MPT|NG${m}`, 3_201_000, 0, 'TRANSFER_OUT', 'Ngozi Eze', {
+      hasBundledTransferFee: true,
+    });
+    if (m % 2 === 0) {
+      pushTx(`${ym}-24T20:45:00`, 'TRANSFER TO TUNDE OLATUNJI GTBank *****90121', `TRF|2MPT|TO${m}_DEBIT_0`, `TRF|2MPT|TO${m}`, 2_801_000, 0, 'TRANSFER_OUT', 'Tunde Olatunji', {
+        hasBundledTransferFee: true,
+      });
+    }
+
+    // 4. Online Checkouts (Paystack / Monnify) + ₦0.75 VAT rows
+    for (let c = 0; c < 2; c++) {
+      const day = pad2(6 + c * 11);
+      const isMidnight = c === 1 && m % 2 === 1;
+      const hour = isMidnight ? '01' : '16';
+      const cRef = `TRF|2MPT|CHK${m}${c}`;
+      const gw = c === 0 ? 'PAYSTACK CHECKOUT' : 'Monnify Checkout';
+      const gwCp = c === 0 ? 'Paystack Checkout' : 'Monnify Checkout';
+      pushTx(`${ym}-${day}T${hour}:25:00`, `TRANSFER TO ${gw} Titan-Paystack *****07027`, `${cRef}_DEBIT_0`, cRef, 1_451_000, 0, 'ONLINE_CHECKOUT', gwCp, {
+        isGateway: true,
+        hasBundledTransferFee: true,
+      });
+      pushTx(`${ym}-${day}T${hour}:25:00`, 'Value Added Tax', `${cRef}_DEBIT_1`, cRef, 75, 0, 'FEE_VAT', null);
+    }
+
+    // 5. POS Agent Cashouts (Balikis Agent / Tola Adekunle)
+    for (let p = 0; p < 2; p++) {
+      const day = pad2(9 + p * 12);
+      const agent = p === 0 ? 'BALIKIS AGENT' : 'TOLA ADEKUNLE';
+      const cp = p === 0 ? 'Balikis Agent' : 'Tola Adekunle';
+      pushTx(`${ym}-${day}T17:15:00`, `TRANSFER TO POS Transfer - ${agent} Moniepoint MFB *****95467`, `TRF|2MPT|POS${m}${p}_DEBIT_0`, `TRF|2MPT|POS${m}${p}`, 1_650_000, 0, 'POS_AGENT_CASHOUT', cp);
+    }
+
+    // 6. Telecom Burn: Realistic Monthly Airtime & Data across MTN (dominant), Airtel & Glo
+    for (let t = 0; t < 11; t++) {
+      const day = pad2(3 + t * 2);
+      const isLateNight = t === 9;
+      const hr = isLateNight ? '02' : pad2(9 + (t % 10));
+      const isMtn = t < 8;
+      const isAirtel = t >= 8 && t < 10;
+      const net = isMtn ? 'MTN' : isAirtel ? 'AIRTEL' : 'GLO';
+      const netCp = isMtn ? 'Mtn' : isAirtel ? 'Airtel' : 'Glo';
+      const isData = t % 2 === 0;
+      const amt = isData ? (isMtn ? 250_000 : 150_000) : 100_000;
+      const refPrefix = isData ? 'DTP' : 'ATP';
+      const nar = isData ? `DATA PURCHASE TO 08000000001 ${net}` : `AIRTIME TO 08000000002 ${net}`;
+      pushTx(`${ym}-${day}T${hr}:${pad2(5 + t * 3)}:00`, nar, `${refPrefix}|2MPT|TL${m}${t}_DEBIT_0`, `${refPrefix}|2MPT|TL${m}${t}`, amt, 0, isData ? 'DATA' : 'AIRTIME', netCp);
+    }
+
+    // 7. Self-Transfers (Shuffling funds to owner's OPay)
+    pushTx(`${ym}-19T12:30:00`, 'TRANSFER TO DEMO ACCOUNT OWNER OPay *****58331', `TRF|2MPT|SLF${m}_DEBIT_0`, `TRF|2MPT|SLF${m}`, 3_501_000, 0, 'SELF_TRANSFER', 'Demo Account Owner', {
+      isSelfTransfer: true,
+      hasBundledTransferFee: true,
+    });
+
+    // 8. Rescued Reversals (in Sep '25 & Mar '26) + Physical Card Fee + Extra VAT rows
+    if (m === 2 || m === 8) {
+      const revAmt = m === 2 ? 1_850_000 : 4_200_000;
+      const rBase = `TRF|2MPT|RVSL${m}`;
+      const debitId = `demo-${seq}`;
+      const revId = `demo-${seq + 1}`;
+      pushTx(`${ym}-21T14:20:00`, 'TRANSFER TO VENDOR POS', `${rBase}_DEBIT_0`, rBase, revAmt, 0, 'TRANSFER_OUT', 'Vendor Pos', {
+        pairedReversalId: revId,
+      });
+      pushTx(`${ym}-21T14:22:30`, 'REVERSAL: TRANSFER TO VENDOR POS', `${rBase}_DEBIT_0_RVSL`, rBase, 0, revAmt, 'REVERSAL', null, {
+        isReversal: true,
+        pairedReversalId: debitId,
+      });
+    }
+
+    if (m === 1 || m === 6) {
+      pushTx(`${ym}-25T11:00:00`, 'CARD REQUEST FEE', `ECR|CS|${m}_DEBIT_0`, `ECR|CS|${m}`, 100_000, 0, 'FEE_CARD', null);
+    }
+
+    // Peak Sapa realistic dip near end of Dec before Jan salary? No, Sep '25 tight margin check: ensure non-negative!
+    if (m === 3) {
+      // Mid-year big purchase / rent split leaving tight margin (~₦8,000 before next inflow)
+      const sapAmt = Math.max(500_000, balKobo - 420_000);
+      pushTx(`${ym}-28T16:40:00`, 'TRANSFER TO LEKKI APARTMENTS LTD', `TRF|2MPT|RENT_DEBIT_0`, 'TRF|2MPT|RENT', sapAmt, 0, 'TRANSFER_OUT', 'Lekki Apartments Ltd', {
+        hasBundledTransferFee: true,
+      });
+      pushTx(`${ym}-28T16:40:00`, 'Stamp duty', `TRF|2MPT|RENT_DEBIT_2`, 'TRF|2MPT|RENT', 5_000, 0, 'FEE_STAMP_DUTY', null);
+    }
+  }
+
+  // Sort chronologically so summary closing balance matches strictly
+  transactions.sort((a, b) => (a.timestamp < b.timestamp ? -1 : a.timestamp > b.timestamp ? 1 : 0));
 
   let totalDebitsKobo = 0;
   let totalCreditsKobo = 0;
@@ -271,7 +191,6 @@ export function createDemoParseResult(): ParseResult {
     totalDebitsKobo += tx.debitKobo;
     totalCreditsKobo += tx.creditKobo;
   }
-  const openingBalanceKobo = 1500000;
   const closingBalanceKobo = openingBalanceKobo - totalDebitsKobo + totalCreditsKobo;
 
   return {
@@ -280,7 +199,7 @@ export function createDemoParseResult(): ParseResult {
       accountHolderName: 'DEMO ACCOUNT OWNER',
       currency: 'NGN',
       periodStart: '2025-07-01',
-      periodEnd: '2026-03-31',
+      periodEnd: '2026-06-30',
       openingBalanceKobo,
       totalDebitsKobo,
       totalCreditsKobo,
