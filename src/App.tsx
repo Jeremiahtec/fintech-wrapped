@@ -22,6 +22,7 @@ export function App() {
   const [state, setState] = useState<AppState>({ stage: 'IDLE' });
   const [stealth, setStealth] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorDebugLayout, setErrorDebugLayout] = useState<string | null>(null);
   const [passwordRequest, setPasswordRequest] = useState<{
     file: File;
     reason: 'NEED_PASSWORD' | 'INCORRECT_PASSWORD';
@@ -48,6 +49,7 @@ export function App() {
     async (file: File, password?: string) => {
       terminateWorker();
       setErrorMessage(null);
+      setErrorDebugLayout(null);
       setPasswordRequest(null);
 
       const fileName = file.name;
@@ -85,6 +87,7 @@ export function App() {
           terminateWorker();
           setState({ stage: 'IDLE' });
           setErrorMessage(msg.message);
+          setErrorDebugLayout(msg.debugLayout ?? null);
         }
       };
 
@@ -93,6 +96,7 @@ export function App() {
         terminateWorker();
         setState({ stage: 'IDLE' });
         setErrorMessage('Web Worker failed to parse this PDF.');
+        setErrorDebugLayout(null);
       };
 
       const payload: WorkerInboundMessage = { type: 'PARSE_PDF', buffer, password };
@@ -103,6 +107,7 @@ export function App() {
 
   const handleLaunchDemo = (bank: 'moniepoint' | 'opay' = 'moniepoint') => {
     setErrorMessage(null);
+    setErrorDebugLayout(null);
     setPasswordRequest(null);
     const demoParsed = bank === 'opay' ? createOpayDemoParseResult() : createDemoParseResult();
     setState({ stage: 'READY', report: computeWrappedReport(demoParsed) });
@@ -142,6 +147,7 @@ export function App() {
             }}
             onCancelPassword={() => setPasswordRequest(null)}
             errorMessage={errorMessage}
+            errorDebugLayout={errorDebugLayout}
           />
         </main>
 

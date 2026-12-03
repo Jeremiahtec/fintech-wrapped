@@ -1,4 +1,4 @@
-import { parseNairaToKobo, tryParseNairaToKobo } from '../../core/kobo.ts';
+import { tryParseNairaToKobo } from '../../core/kobo.ts';
 import type { ParseResult, PdfPageTokens, PdfToken, StatementSummary, Transaction } from '../types.ts';
 import {
   classifyMoniepointRow,
@@ -86,62 +86,197 @@ function classifyColumn(x: number, header: HeaderPositions): ColumnName {
   return 'BALANCE';
 }
 
+const SUMMARY_LABEL_STOP_RE =
+  /\b(?:Opening\s+Balance|Closing\s+Balance|Total\s+(?:Debits?|Credits?|Money\s+Out|Money\s+In)|Currency|Period|Date)\b/i;
+
+const MON_SHORT_TO_NUM: Record<string, string> = {
+  jan: '01',
+  feb: '02',
+  mar: '03',
+  apr: '04',
+  may: '05',
+  jun: '06',
+  jul: '07',
+  aug: '08',
+  sep: '09',
+  oct: '10',
+  nov: '11',
+  dec: '12',
+};
+
 function ddmmyyyyToIso(raw: string): string {
   const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(raw.trim());
-  if (!m) return raw.trim();
-  return `${m[3]}-${m[2]}-${m[1]}`;
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  const mNamed = /^(\d{2})\s+([A-Za-z]{3})\s+(\d{4})$/.exec(raw.trim());
+  if (mNamed) {
+    const mon = MON_SHORT_TO_NUM[mNamed[2].toLowerCase()];
+    if (mon) return `${mNamed[3]}-${mon}-${mNamed[1]}`;
+  }
+  return raw.trim();
 }
 
-function parseAccountSummary(page1Tokens: PdfToken[], headerY: number): StatementSummary {
-  const headerTokens = page1Tokens.filter((t) => t.y > headerY + 5);
-  const leftTokens = headerTokens.filter((t) => t.x < 400);
-  const rightTokens = headerTokens.filter((t) => t.x >= 400);
+function extractAmountAfterLabel(
+  headerTokens: PdfToken[],
+  rows: Array<{ y: number; items: PdfToken[] }>,
+  labelTextRe: RegExp,
+  inlinePattern: RegExp,
+): number | null {
+  // Strategy A: Same-line match anywhere on Page 1 header (regardless of column X)
+  for (const row of rows) {
+    const joined = row.items.map((i) => i.text).join(' ').replace(/\s+/g, ' ').trim();
+    const m = inlinePattern.exec(joined);
+    if (m) {
+      const kobo = tryParseNairaToKobo(m[1]);
+      if (kobo !== null) return kobo;
+    }
+  }
 
-  const leftLines = groupByY(leftTokens, 4).map((g) => g.items.map((i) => i.text).join(' ').trim());
-  const rightLines = groupByY(rightTokens, 4).map((g) => g.items.map((i) => i.text).join(' ').trim());
+  // Strategy B: Stacked 2-line match (label sits directly above currency token within ±40pt X and 6–28pt lower Y)
+  const labelAnchors: Array<{ x: number; y: number }> = [];
+  for (const row of rows) {
+    for (let i = 0; i < row.items.length; i++) {
+      // Check 1..4 consecutive inline tokens (handles single token "Opening Balance" or split "Opening" "Balance")
+      for (let len = 1; len <= 4 && i + len <= row.items.length; len++) {
+        const span = row.items.slice(i, i + len);
+        const phrase = span.map((t) => t.text).join(' ').replace(/:$/, '').trim();
+        if (labelTextRe.test(phrase)) {
+          labelAnchors.push({ x: span[0].x, y: row.y });
+          break;
+        }
+      }
+    }
+  }
 
-  const leftJoined = leftLines.join('\n');
-  const rightJoined = rightLines.join('\n');
+  for (const anchor of labelAnchors) {
+    let bestScore = Infinity;
+    let bestKobo: number | null = null;
+    for (const cand of headerTokens) {
+      const dy = anchor.y - cand.y;
+      if (dy < 6 || dy > 28) continue;
+      const dx = Math.abs(cand.x - anchor.x);
+      if (dx > 40) continue;
+      const cleaned = cand.text.replace(/^(?:₦|NGN)\s*/i, '').trim();
+      if (!CURRENCY_TOKEN_REGEX.test(cleaned)) continue;
+      const kobo = tryParseNairaToKobo(cleaned);
+      if (kobo !== null && dx + dy < bestScore) {
+        bestScore = dx + dy;
+        bestKobo = kobo;
+      }
+    }
+    if (bestKobo !== null) return bestKobo;
+  }
+
+  return null;
+}
+
+function parseAccountSummary(
+  page1Tokens: PdfToken[],
+  headerY: number,
+): { summary: StatementSummary; summaryFound: boolean } {
+  const headerTokens = page1Tokens.filter((t) => t.y > headerY + 2);
+  const rows = groupByY(headerTokens, 4);
+  const allJoined = rows.map((r) => r.items.map((i) => i.text).join(' ').trim()).join('\n');
 
   let accountHolderName = 'Moniepoint Account';
-  const nameMatch = /(?:Business Name|Account Name)\s+([^\n]+)/i.exec(leftJoined);
-  if (nameMatch) {
-    accountHolderName = nameMatch[1].trim();
+  const sameLineNameRe = /(?:Business\s+Name|Account\s+Name|Customer\s+Name|\bName)\s*:?\s+(.+)$/i;
+  for (const row of rows) {
+    const line = row.items.map((i) => i.text).join(' ').replace(/\s+/g, ' ').trim();
+    const m = sameLineNameRe.exec(line);
+    if (m) {
+      const rawTail = m[1].split(SUMMARY_LABEL_STOP_RE)[0]?.trim() ?? '';
+      if (rawTail && !/^Account\s+Summary$/i.test(rawTail)) {
+        accountHolderName = rawTail;
+        break;
+      }
+    }
+  }
+  if (accountHolderName === 'Moniepoint Account') {
+    for (let idx = 0; idx < rows.length - 1; idx++) {
+      const row = rows[idx];
+      for (const tok of row.items) {
+        if (/^(?:Business\s+Name|Account\s+Name|Customer\s+Name):?$/i.test(tok.text.trim())) {
+          const below = headerTokens
+            .filter(
+              (c) =>
+                row.y - c.y >= 6 &&
+                row.y - c.y <= 28 &&
+                Math.abs(c.x - tok.x) <= 50 &&
+                !SUMMARY_LABEL_STOP_RE.test(c.text) &&
+                !/^(?:₦|NGN|[\d,]+\.\d{2})$/i.test(c.text.trim()),
+            )
+            .sort((a, b) => a.x - b.x)
+            .map((c) => c.text.trim())
+            .join(' ')
+            .trim();
+          if (below) {
+            accountHolderName = below;
+            break;
+          }
+        }
+      }
+      if (accountHolderName !== 'Moniepoint Account') break;
+    }
   }
 
   let currency = 'NGN';
-  const currencyMatch = /Currency\s+([A-Z]{3})/i.exec(leftJoined);
+  const currencyMatch = /Currency\s*:?\s*([A-Z]{3})/i.exec(allJoined);
   if (currencyMatch) {
     currency = currencyMatch[1].toUpperCase();
   }
 
   let periodStart = '';
   let periodEnd = '';
-  const dateRangeMatch = /Date\s+(\d{2}\/\d{2}\/\d{4})\s*-\s*(\d{2}\/\d{2}\/\d{4})/i.exec(leftJoined);
+  const dateRangeMatch =
+    /(?:Date|Period)\s*:?\s*(\d{2}\/\d{2}\/\d{4}|\d{2}\s+[A-Za-z]{3}\s+\d{4})\s*[-–—]\s*(\d{2}\/\d{2}\/\d{4}|\d{2}\s+[A-Za-z]{3}\s+\d{4})/i.exec(
+      allJoined,
+    ) ??
+    /(\d{2}\/\d{2}\/\d{4})\s*[-–—]\s*(\d{2}\/\d{2}\/\d{4})/.exec(allJoined);
   if (dateRangeMatch) {
     periodStart = ddmmyyyyToIso(dateRangeMatch[1]);
     periodEnd = ddmmyyyyToIso(dateRangeMatch[2]);
   }
 
-  const openingMatch = /Opening Balance\s+([\d,]+\.\d{2})/i.exec(rightJoined);
-  const debitsMatch = /Total Debits\s+([\d,]+\.\d{2})/i.exec(rightJoined);
-  const creditsMatch = /Total Credits\s+([\d,]+\.\d{2})/i.exec(rightJoined);
-  const closingMatch = /Closing Balance\s+([\d,]+\.\d{2})/i.exec(rightJoined);
+  const openingKobo = extractAmountAfterLabel(
+    headerTokens,
+    rows,
+    /^Opening\s+Balance$/i,
+    /Opening\s+Balance\s*:?\s*(?:₦|NGN)?\s*([\d,]+\.\d{2})/i,
+  );
+  const debitsKobo = extractAmountAfterLabel(
+    headerTokens,
+    rows,
+    /^Total\s+(?:Debits?|Money\s+Out)$/i,
+    /Total\s+(?:Debits?|Money\s+Out)\s*(?:\(s\))?\s*:?\s*(?:₦|NGN)?\s*([\d,]+\.\d{2})/i,
+  );
+  const creditsKobo = extractAmountAfterLabel(
+    headerTokens,
+    rows,
+    /^Total\s+(?:Credits?|Money\s+In)$/i,
+    /Total\s+(?:Credits?|Money\s+In)\s*(?:\(s\))?\s*:?\s*(?:₦|NGN)?\s*([\d,]+\.\d{2})/i,
+  );
+  const closingKobo = extractAmountAfterLabel(
+    headerTokens,
+    rows,
+    /^Closing\s+Balance$/i,
+    /Closing\s+Balance\s*:?\s*(?:₦|NGN)?\s*([\d,]+\.\d{2})/i,
+  );
 
-  if (!openingMatch || !debitsMatch || !creditsMatch || !closingMatch) {
-    throw new Error('Could not extract Moniepoint Account Summary totals from Page 1');
-  }
+  const summaryFound =
+    openingKobo !== null && debitsKobo !== null && creditsKobo !== null && closingKobo !== null;
 
   return {
-    bank: 'moniepoint',
-    accountHolderName,
-    currency,
-    periodStart,
-    periodEnd,
-    openingBalanceKobo: parseNairaToKobo(openingMatch[1]),
-    totalDebitsKobo: parseNairaToKobo(debitsMatch[1]),
-    totalCreditsKobo: parseNairaToKobo(creditsMatch[1]),
-    closingBalanceKobo: parseNairaToKobo(closingMatch[1]),
+    summaryFound,
+    summary: {
+      bank: 'moniepoint',
+      accountHolderName,
+      currency,
+      periodStart,
+      periodEnd,
+      openingBalanceKobo: openingKobo ?? 0,
+      totalDebitsKobo: debitsKobo ?? 0,
+      totalCreditsKobo: creditsKobo ?? 0,
+      closingBalanceKobo: closingKobo ?? 0,
+    },
   };
 }
 
@@ -181,7 +316,9 @@ export function detectMoniepoint(page1Tokens: PdfToken[]): boolean {
 
   const hasMoniepointSignature =
     /MONIEPOINT|2MPT/i.test(joined) ||
-    (/Business\s+Name/i.test(joined) && /Opening\s+Balance/i.test(joined) && /Total\s+Debits/i.test(joined));
+    (/(?:Business|Account|Customer)\s+Name/i.test(joined) &&
+      /Opening\s+Balance/i.test(joined) &&
+      /Total\s+(?:Debits?|Money\s+Out)/i.test(joined));
 
   return hasMoniepointSignature;
 }
@@ -193,7 +330,7 @@ export function parseMoniepoint(pages: PdfPageTokens[]): ParseResult {
 
   const page1Tokens = pages[0].tokens;
   const header = findTableHeader(page1Tokens);
-  const summary = parseAccountSummary(page1Tokens, header.headerY);
+  const { summary, summaryFound } = parseAccountSummary(page1Tokens, header.headerY);
   const warnings: string[] = [];
 
   // 1. Build compacted continuous vertical coordinate streamY across all pages
@@ -425,9 +562,44 @@ export function parseMoniepoint(pages: PdfPageTokens[]): ParseResult {
 
   const transactions: Transaction[] = rawTransactions.map(({ _seq: _drop, ...tx }) => tx);
 
+  if (transactions.length === 0) {
+    throw new Error('Could not parse any transactions from this Moniepoint PDF.');
+  }
+
+  if (!summary.periodStart) {
+    summary.periodStart = transactions[0].timestamp.slice(0, 10);
+  }
+  if (!summary.periodEnd) {
+    summary.periodEnd = transactions[transactions.length - 1].timestamp.slice(0, 10);
+  }
+
   // 6. Post-process Reversal Pairing + Bundled Transfer Fee Flags
   pairReversals(transactions);
   flagBundledTransferFees(transactions);
+
+  if (!summaryFound) {
+    const firstTx = transactions[0];
+    const lastTx = transactions[transactions.length - 1];
+    summary.totalDebitsKobo = parsedDebitsKobo;
+    summary.totalCreditsKobo = parsedCreditsKobo;
+    summary.closingBalanceKobo = lastTx.balanceAfterKobo;
+    summary.openingBalanceKobo = firstTx.balanceAfterKobo + firstTx.debitKobo - firstTx.creditKobo;
+    warnings.push('Could not extract Page 1 Account Summary totals; derived totals from parsed ledger rows.');
+
+    return {
+      summary,
+      transactions,
+      checksum: {
+        parsedDebitsKobo,
+        parsedCreditsKobo,
+        matchesSummary: false,
+        summaryFound: false,
+        deltaDebitsKobo: 0,
+        deltaCreditsKobo: 0,
+      },
+      warnings,
+    };
+  }
 
   const deltaDebitsKobo = parsedDebitsKobo - summary.totalDebitsKobo;
   const deltaCreditsKobo = parsedCreditsKobo - summary.totalCreditsKobo;
@@ -443,6 +615,7 @@ export function parseMoniepoint(pages: PdfPageTokens[]): ParseResult {
       parsedDebitsKobo,
       parsedCreditsKobo,
       matchesSummary,
+      summaryFound: true,
       deltaDebitsKobo,
       deltaCreditsKobo,
     },

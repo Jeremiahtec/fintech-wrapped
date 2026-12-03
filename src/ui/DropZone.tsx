@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, ChevronDown, FileUp, Lock } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useOnlineStatus } from '../core/useOnlineStatus.ts';
 
 interface DropZoneProps {
@@ -10,6 +10,7 @@ interface DropZoneProps {
   onSubmitPassword: (password: string) => void;
   onCancelPassword: () => void;
   errorMessage: string | null;
+  errorDebugLayout?: string | null;
 }
 
 const BARCODE_BARS = [
@@ -38,6 +39,7 @@ export function DropZone({
   onSubmitPassword,
   onCancelPassword,
   errorMessage,
+  errorDebugLayout,
 }: DropZoneProps) {
   const isOnline = useOnlineStatus();
   const prefersReduced = useReducedMotion();
@@ -45,7 +47,12 @@ export function DropZone({
   const [dragging, setDragging] = useState(false);
   const [cspExpanded, setCspExpanded] = useState(false);
   const [guideTab, setGuideTab] = useState<'moniepoint' | 'opay'>('moniepoint');
+  const [copiedLayout, setCopiedLayout] = useState(false);
   const [passwordInput, setPasswordInput] = useState('');
+
+  useEffect(() => {
+    setCopiedLayout(false);
+  }, [errorDebugLayout]);
   const [topCard, setTopCard] = useState<'flow' | 'receipt' | 'opay'>('opay');
   const [zOrder, setZOrder] = useState({ flow: 10, receipt: 20, opay: 30 });
   const zCounterRef = useRef(31);
@@ -197,9 +204,28 @@ export function DropZone({
             {errorMessage && (
               <div
                 role="alert"
-                className="mt-4 border-2 border-[#E63218] bg-[#FFEDE9] px-3 py-2 text-xs font-semibold text-[#0F0F11]"
+                className="mt-4 space-y-2 border-2 border-[#E63218] bg-[#FFEDE9] px-3 py-2.5 text-xs font-semibold text-[#0F0F11]"
               >
-                {errorMessage}
+                <p>{errorMessage}</p>
+                {errorDebugLayout && (
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (navigator.clipboard) {
+                          void navigator.clipboard.writeText(errorDebugLayout).then(() => {
+                            setCopiedLayout(true);
+                          });
+                        }
+                      }}
+                      className="cursor-pointer border border-[#0F0F11] bg-[#FEFCF8] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#0F0F11] hover:bg-[#E6E2D9]"
+                    >
+                      {copiedLayout
+                        ? 'Copied safe layout info — send to dev'
+                        : 'Copy Anonymous Layout Info (No Data)'}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 

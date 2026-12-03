@@ -33,6 +33,8 @@ export interface PdfToken {
 export interface PdfPageTokens {
   page: number;
   tokens: PdfToken[];
+  width?: number;
+  height?: number;
 }
 
 export interface StatementSummary {
@@ -89,6 +91,7 @@ export interface ParseChecksum {
   parsedDebitsKobo: number;
   parsedCreditsKobo: number;
   matchesSummary: boolean;
+  summaryFound?: boolean;
   deltaDebitsKobo: number;
   deltaCreditsKobo: number;
   sectionChecksums?: SectionChecksum[];

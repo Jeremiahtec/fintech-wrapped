@@ -381,18 +381,24 @@ export async function renderStoryCardToPngBlob(
     ctx.fillText(report.activeTxCount.toLocaleString('en-NG'), 580, gy + 188);
 
     // Status Stamp Bar
+    const introWarning = !report.checksum.matchesSummary && report.checksum.summaryFound !== false;
+    const introStatusLabel = report.checksum.matchesSummary
+      ? '100% CHECKSUM VERIFIED • LOCAL'
+      : report.checksum.summaryFound === false
+        ? 'PARSED LOCALLY • ZERO UPLOADS'
+        : copy.intro.statusPill;
     drawHardBox(
       ctx,
       84,
       1300,
       912,
       104,
-      report.checksum.matchesSummary ? INK : RED,
+      introWarning ? RED : INK,
       INK,
       4,
     );
     ctx.fillStyle = BONE;
-    fitTextLine(ctx, copy.intro.statusPill, 124, 1364, 620, 700, 24, 18, FONT_BODY);
+    fitTextLine(ctx, introStatusLabel, 124, 1364, 620, 700, 24, 18, FONT_BODY);
     ctx.fillStyle = ACCENT_TINT;
     ctx.font = `700 22px ${FONT_BODY}`;
     const zeroLabel = '0 KB UPLOADED';

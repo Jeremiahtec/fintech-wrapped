@@ -12,6 +12,13 @@ export function IntroCard({ report, stealth }: StoryCardProps) {
     ? firstNameOnly(report.summary.accountHolderName)
     : report.summary.accountHolderName;
 
+  const statusPillText = report.checksum.matchesSummary
+    ? '100% CHECKSUM VERIFIED • LOCAL'
+    : report.checksum.summaryFound === false
+      ? 'PARSED LOCALLY • ZERO UPLOADS'
+      : copy.intro.statusPill;
+  const isChecksumWarning = !report.checksum.matchesSummary && report.checksum.summaryFound !== false;
+
   return (
     <div className="print-grid relative flex h-full flex-col justify-between overflow-hidden bg-[#F3EFE6] px-5 pb-5 pt-2 text-[#0F0F11]">
       {/* Faint Oversized Background Watermark */}
@@ -105,12 +112,10 @@ export function IntroCard({ report, stealth }: StoryCardProps) {
 
         <div
           className={`flex items-center justify-between border-2 border-[#0F0F11] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.08em] ${
-            report.checksum.matchesSummary
-              ? 'bg-[#0F0F11] text-[#F3EFE6]'
-              : 'bg-[#E63218] text-white'
+            isChecksumWarning ? 'bg-[#E63218] text-white' : 'bg-[#0F0F11] text-[#F3EFE6]'
           }`}
         >
-          <span>{copy.intro.statusPill}</span>
+          <span>{statusPillText}</span>
           <span className="tabular-nums" style={{ color: theme.accentTint }}>
             0 KB UPLOADED
           </span>

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { detectBankAdapter } from '../src/adapters/detector.ts';
 import type { PdfPageTokens } from '../src/adapters/types.ts';
 import { formatKoboToNaira, parseNairaToKobo } from '../src/core/kobo.ts';
+import { scrubPageLayoutForDebug } from '../src/core/layoutScrubber.ts';
 
 const fixturePath = path.resolve(process.cwd(), 'tests/fixtures/moniepoint.synthetic.json');
 const syntheticPages = JSON.parse(fs.readFileSync(fixturePath, 'utf8')) as PdfPageTokens[];
@@ -105,5 +106,141 @@ describe('Moniepoint adapter against synthetic multi-page fixture', () => {
     expect(nipInflow).toBeDefined();
     expect(nipInflow?.isSelfTransfer).toBe(false);
     expect(nipInflow?.category).toBe('TRANSFER_IN');
+  });
+
+  it('parses Portrait A4 Moniepoint Personal headers with stacked x < 350 summary values and ₦ prefixes', () => {
+    const portraitPages: PdfPageTokens[] = [
+      {
+        page: 1,
+        width: 595,
+        height: 842,
+        tokens: [
+          { page: 1, x: 40, y: 790, text: 'MONIEPOINT MICROFINANCE BANK' },
+          { page: 1, x: 40, y: 770, text: 'Account Statement' },
+          { page: 1, x: 40, y: 748, text: 'Account Summary' },
+          { page: 1, x: 40, y: 726, text: 'Account Name' },
+          { page: 1, x: 40, y: 710, text: 'TEMITOPE BOLA ADEYEMI' },
+          // Stacked summary labels & values all positioned at x < 350 with ₦ prefixes
+          { page: 1, x: 40, y: 682, text: 'Opening Balance' },
+          { page: 1, x: 165, y: 682, text: 'Total Debit' },
+          { page: 1, x: 265, y: 682, text: 'Total Credit' },
+          { page: 1, x: 350, y: 682, text: 'Closing Balance' },
+          { page: 1, x: 40, y: 666, text: '₦2,648.00' },
+          { page: 1, x: 165, y: 666, text: '₦1,200.00' },
+          { page: 1, x: 265, y: 666, text: '₦5,000.00' },
+          { page: 1, x: 350, y: 666, text: '₦6,448.00' },
+          // Table Header
+          { page: 1, x: 40, y: 630, text: 'Date' },
+          { page: 1, x: 130, y: 630, text: 'Narration' },
+          { page: 1, x: 290, y: 630, text: 'Reference' },
+          { page: 1, x: 410, y: 630, text: 'Debit' },
+          { page: 1, x: 465, y: 630, text: 'Credit' },
+          { page: 1, x: 520, y: 630, text: 'Balance' },
+          // Row 1
+          { page: 1, x: 40, y: 596, text: '2026-02-10T10:15:00' },
+          { page: 1, x: 130, y: 596, text: 'Transfer from CHIDI TEST' },
+          { page: 1, x: 290, y: 596, text: 'MIT|2MPT|P001_CREDIT_0' },
+          { page: 1, x: 410, y: 596, text: '0.00' },
+          { page: 1, x: 465, y: 596, text: '5,000.00' },
+          { page: 1, x: 520, y: 596, text: '7,648.00' },
+          // Row 2
+          { page: 1, x: 40, y: 564, text: '2026-03-14T18:22:00' },
+          { page: 1, x: 130, y: 564, text: 'TRANSFER TO AMINA TEST OPay' },
+          { page: 1, x: 290, y: 564, text: 'TRF|2MPT|P002_DEBIT_0' },
+          { page: 1, x: 410, y: 564, text: '1,200.00' },
+          { page: 1, x: 465, y: 564, text: '0.00' },
+          { page: 1, x: 520, y: 564, text: '6,448.00' },
+        ],
+      },
+    ];
+
+    const adapter = detectBankAdapter(portraitPages[0].tokens);
+    expect(adapter.id).toBe('moniepoint');
+    const result = adapter.parse(portraitPages);
+
+    expect(result.summary.accountHolderName).toBe('TEMITOPE BOLA ADEYEMI');
+    expect(result.summary.periodStart).toBe('2026-02-10');
+    expect(result.summary.periodEnd).toBe('2026-03-14');
+    expect(result.summary.openingBalanceKobo).toBe(264800);
+    expect(result.summary.totalDebitsKobo).toBe(120000);
+    expect(result.summary.totalCreditsKobo).toBe(500000);
+    expect(result.summary.closingBalanceKobo).toBe(644800);
+    expect(result.checksum.matchesSummary).toBe(true);
+    expect(result.checksum.summaryFound).toBe(true);
+  });
+
+  it('derives fallback summary totals without throwing when Page 1 summary numbers are absent', () => {
+    const fallbackPages: PdfPageTokens[] = [
+      {
+        page: 1,
+        tokens: [
+          { page: 1, x: 40, y: 780, text: 'MONIEPOINT MICROFINANCE BANK' },
+          { page: 1, x: 40, y: 755, text: 'Account Statement' },
+          { page: 1, x: 40, y: 735, text: 'Account Summary' },
+          { page: 1, x: 40, y: 710, text: 'Business Name' },
+          { page: 1, x: 140, y: 710, text: 'SAMPLE ENTERPRISE' },
+          // Table Header (summary totals intentionally omitted)
+          { page: 1, x: 40, y: 650, text: 'Date' },
+          { page: 1, x: 130, y: 650, text: 'Narration' },
+          { page: 1, x: 290, y: 650, text: 'Reference' },
+          { page: 1, x: 410, y: 650, text: 'Debit' },
+          { page: 1, x: 465, y: 650, text: 'Credit' },
+          { page: 1, x: 520, y: 650, text: 'Balance' },
+          // Row 1: opening before row 1 = 3,500 + 0 - 2,000 = 1,500.00 (150,000 kobo)
+          { page: 1, x: 40, y: 616, text: '2026-05-01T09:00:00' },
+          { page: 1, x: 130, y: 616, text: 'Transfer from CLIENT ALPHA' },
+          { page: 1, x: 290, y: 616, text: 'MIT|2MPT|F001_CREDIT_0' },
+          { page: 1, x: 410, y: 616, text: '0.00' },
+          { page: 1, x: 465, y: 616, text: '2,000.00' },
+          { page: 1, x: 520, y: 616, text: '3,500.00' },
+          // Row 2
+          { page: 1, x: 40, y: 586, text: '2026-05-02T14:30:00' },
+          { page: 1, x: 130, y: 586, text: 'AIRTIME TO 08000000001 MTN' },
+          { page: 1, x: 290, y: 586, text: 'ATP|2MPT|F002_DEBIT_0' },
+          { page: 1, x: 410, y: 586, text: '500.00' },
+          { page: 1, x: 465, y: 586, text: '0.00' },
+          { page: 1, x: 520, y: 586, text: '3,000.00' },
+        ],
+      },
+    ];
+
+    const adapter = detectBankAdapter(fallbackPages[0].tokens);
+    const result = adapter.parse(fallbackPages);
+
+    expect(result.transactions.length).toBe(2);
+    expect(result.summary.openingBalanceKobo).toBe(150000);
+    expect(result.summary.totalCreditsKobo).toBe(200000);
+    expect(result.summary.totalDebitsKobo).toBe(50000);
+    expect(result.summary.closingBalanceKobo).toBe(300000);
+    expect(result.checksum.matchesSummary).toBe(false);
+    expect(result.checksum.summaryFound).toBe(false);
+    expect(result.warnings.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('scrubs all personal names, addresses, account numbers, and Naira figures via strict allowlist', () => {
+    const piiPage: PdfPageTokens = {
+      page: 1,
+      width: 595,
+      height: 842,
+      tokens: [
+        { page: 1, x: 40, y: 780, text: 'Moniepoint Account Statement' },
+        { page: 1, x: 40, y: 750, text: 'Account Name: OLUMIDE ADEKOLA' },
+        { page: 1, x: 40, y: 730, text: 'Account Number: 8123456789' },
+        { page: 1, x: 40, y: 710, text: 'No. 42 Bourdillon Road, Ikoyi, Lagos' },
+        { page: 1, x: 40, y: 690, text: 'Opening Balance ₦1,450,820.55' },
+        { page: 1, x: 40, y: 670, text: 'olumide@privatebank.ng' },
+      ],
+    };
+
+    const scrubbed = scrubPageLayoutForDebug(piiPage);
+    expect(scrubbed).toContain('Page 1: 595x842 (6 tokens)');
+    expect(scrubbed).toContain('Moniepoint Account Statement');
+    expect(scrubbed).toContain('Opening Balance [NUM]');
+    expect(scrubbed).toContain('Account Name');
+    expect(scrubbed).toContain('Account Number');
+
+    // Zero PII leaks
+    expect(scrubbed).not.toMatch(/OLUMIDE|ADEKOLA|Bourdillon|Ikoyi|Lagos|privatebank/i);
+    expect(scrubbed).not.toMatch(/8123456789|1,450,820|\b42\b/);
   });
 });

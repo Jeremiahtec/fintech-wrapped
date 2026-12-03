@@ -47,6 +47,7 @@ export async function extractPdfPages({
   try {
     for (let p = 1; p <= totalPages; p++) {
       const page = await doc.getPage(p);
+      const viewport = page.getViewport({ scale: 1 });
       const content = await page.getTextContent();
       const tokens: PdfToken[] = [];
 
@@ -60,7 +61,12 @@ export async function extractPdfPages({
       }
 
       page.cleanup();
-      pages.push({ page: p, tokens });
+      pages.push({
+        page: p,
+        tokens,
+        width: Math.round(viewport.width),
+        height: Math.round(viewport.height),
+      });
       onProgress?.(p, totalPages);
     }
   } finally {
