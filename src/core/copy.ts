@@ -144,6 +144,14 @@ export function formatHourWindow(hour: number): string {
   return `${String(startH).padStart(2, '0')}:00–${String(endH).padStart(2, '0')}:00 WAT`;
 }
 
+export function formatStealthHourWindow(isoOrTime: string): string {
+  const trimmed = isoOrTime.trim();
+  const isoMatch = /T(\d{2}):(\d{2})/.exec(trimmed);
+  const timeMatch = /^(\d{1,2}):(\d{2})/.exec(trimmed);
+  const rawHour = isoMatch ? Number(isoMatch[1]) : timeMatch ? Number(timeMatch[1]) : 0;
+  return formatHourWindow(Number.isFinite(rawHour) ? rawHour : 0);
+}
+
 export function maskPersonName(name: string | null, stealth: boolean): string {
   if (!name) return 'N/A';
   const clean = name.trim().replace(/\s+/g, ' ');
@@ -304,7 +312,9 @@ export function getWrappedCopy(report: WrappedReport, stealth: boolean): Wrapped
     headline: isBusiness ? 'PEAK VS. QUIET.' : 'HIGH TIDE. LOW TIDE.',
     peakPinLabel: isBusiness ? `BIGGEST SALES MONTH • ${peakMonth}` : `PEAK MONTH • ${peakMonth}`,
     peakPinCopy: `Highest net inflow (${peakInflow}). Zero hesitation at checkout.`,
-    troughPinLabel: isBusiness ? `SLOWEST MONTH • ${slowestMonth}` : `LOWEST POINT • ${sapaDate}`,
+    troughPinLabel: isBusiness
+      ? `SLOWEST MONTH • ${slowestMonth}`
+      : `LOWEST POINT • ${stealth ? sapaMonth : sapaDate}`,
     troughPinCopy,
     isBusiness,
   };
@@ -320,7 +330,11 @@ export function getWrappedCopy(report: WrappedReport, stealth: boolean): Wrapped
     midnightSubCopy = "Zero midnight debits all year. You actually sleep when it's dark.";
   }
 
-  const wildestTime = report.wildestMidnightTx ? formatTimeWat(report.wildestMidnightTx.timestamp) : null;
+  const wildestTime = report.wildestMidnightTx
+    ? stealth
+      ? formatStealthHourWindow(report.wildestMidnightTx.timestamp)
+      : formatTimeWat(report.wildestMidnightTx.timestamp)
+    : null;
   const wildestRawLabel = report.wildestMidnightTx
     ? report.wildestMidnightTx.counterparty ?? report.wildestMidnightTx.narration
     : null;

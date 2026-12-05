@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { detectBankAdapter } from '../src/adapters/detector.ts';
 import type { PdfPageTokens } from '../src/adapters/types.ts';
 import { computeWrappedReport, getTaxReceiptBreakdown } from '../src/core/analytics.ts';
-import { getWrappedCopy } from '../src/core/copy.ts';
+import { formatStealthHourWindow, getWrappedCopy } from '../src/core/copy.ts';
 import { createDemoParseResult, createOpayDemoParseResult } from '../src/core/demoData.ts';
 
 const fixturePath = path.resolve(process.cwd(), 'tests/fixtures/moniepoint.synthetic.json');
@@ -136,5 +136,33 @@ describe('Wrapped analytics engine', () => {
     const opayRowSum = opayReceipt.items.reduce((s, row) => s + row.amountKobo, 0);
     expect(opayRowSum).toBe(opayReceipt.totalKobo);
     expect(opayReceipt.totalKobo).toBe(opayReport.confirmedChargesKobo + opayReport.estimatedBundledFeesKobo);
+  });
+
+  it('masks Card 4 trough dates and Card 5 late-night timestamps into hour windows in Stealth Mode', () => {
+    expect(formatStealthHourWindow('00:00')).toBe('00:00–01:00 WAT');
+    expect(formatStealthHourWindow('2026-01-09T00:45:00')).toBe('00:00–01:00 WAT');
+    expect(formatStealthHourWindow('01:22 WAT')).toBe('01:00–02:00 WAT');
+    expect(formatStealthHourWindow('02:14')).toBe('02:00–03:00 WAT');
+    expect(formatStealthHourWindow('03:05')).toBe('03:00–04:00 WAT');
+    expect(formatStealthHourWindow('2026-04-12T04:59:59')).toBe('04:00–05:00 WAT');
+
+    for (const report of [
+      computeWrappedReport(createDemoParseResult()),
+      computeWrappedReport(createOpayDemoParseResult()),
+    ]) {
+      const normal = getWrappedCopy(report, false);
+      const stealth = getWrappedCopy(report, true);
+
+      expect(normal.midnight.wildestTime).toMatch(/^\d{2}:\d{2} WAT$/);
+      expect(stealth.midnight.wildestTime).toMatch(/^\d{2}:00–\d{2}:00 WAT$/);
+      expect(stealth.midnight.wildestTime).not.toBe(normal.midnight.wildestTime);
+      expect(stealth.midnight.highlightTag).toContain(stealth.midnight.wildestTime);
+      expect(stealth.midnight.highlightTag).not.toMatch(/\b\d{1,2}\s+(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\b/);
+
+      if (report.peakSapaMoment && !report.businessMode.enabled) {
+        expect(stealth.ballerSapa.troughPinLabel).toBe(`LOWEST POINT • ${report.peakSapaMoment.monthLabel}`);
+        expect(stealth.ballerSapa.troughPinLabel).not.toMatch(/LOWEST POINT • \d{2} /);
+      }
+    }
   });
 });
